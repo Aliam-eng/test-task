@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Portal</title>
+<style>
+:root {
+  --bg-light: #f9f9f9;
+  --bg-dark: #1c1c1c;
+  --text-light: #1c1c1c;
+  --text-dark: #f9f9f9;
+  --primary: #000000;
+  --secondary: #ffee00;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  transition: background 0.3s, color 0.3s;
+  overflow-x: hidden;
+}
+.light { background: var(--bg-light); color: var(--text-light); }
+.dark { background: var(--bg-dark); color: var(--text-dark); }
+
+
+.login-container {
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+.login-box {
+  max-width: 360px;
+  width: 100%;
+  background: white;
+  padding: 2rem;
+  border-radius: 15px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  text-align: center;
+  animation: fadeIn 0.6s ease;
+}
+.login-box h2 { margin-bottom: 1.5rem; }
+.login-box input {
+  width: 80%;
+  padding: 0.7rem;
+  margin: 0.5rem 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.login-box button {
+  width: 40%;
+  padding: 0.7rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.login-box button:hover { background: var(--secondary); }
+
+
+.app { display: flex; min-height: 100vh; transition: all 0.3s ease; }
+
+
+.sidebar {
+  width: 250px;
+  background: var(--primary);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  transition: transform 0.3s ease;
+  z-index: 1000;
+  overflow: hidden;
+}
+.sidebar.collapsed { width: 60px; }
+.sidebar-logo { text-align: center; padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.2); }
+.sidebar-logo img { width: 120px; transition: all 0.3s; }
+.sidebar.collapsed .sidebar-logo img { width: 40px; }
+
+
+.menu { flex: 1; padding: 1rem 0; }
+.menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 1rem;
+  border: none;
+  background: transparent;
+  color: white;
+  text-align: left;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.menu button:hover { background: rgba(0,0,0,0.2); }
+.menu button span { margin-left: 10px; transition: all 0.3s; }
+.sidebar.collapsed .menu button span { display: none; }
+
+
+.content { flex: 1; margin-left: 250px; padding: 1rem; transition: margin-left 0.3s ease; }
+.content.full { margin-left: 0; }
+
+
+.navbar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid #ccc;
+  background: inherit;
+  z-index: 900;
+}
+.navbar-left { font-weight: bold; display: flex; align-items: center; gap: 1rem; }
+.menu-toggle { display: none; font-size: 24px; background: none; border: none; color: inherit; cursor: pointer; }
+.navbar-right { display: flex; align-items: center; gap: 1rem; }
+
+
+.btn-logout {
+  background: var(--secondary);
+  color: white;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.3s;
+}
+.btn-logout:hover { transform: scale(1.05); background: red; }
+.btn-toggle {
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+  transition: transform 0.3s;
+}
+.btn-toggle:hover { transform: rotate(180deg); }
+
+
+.accounts-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+.accounts-table th, .accounts-table td { padding: 0.8rem; border: 1px solid #ccc; text-align: center; }
+.accounts-table th { background: var(--primary); color: white; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); width: 200px; position: fixed; }
+  .sidebar.show { transform: translateX(0); }
+  .content { margin-left: 0; }
+  .menu-toggle { display: inline; }
+}
+</style>
+</head>
+<body class="light">
+<div id="root"></div>
+
+<script>
+const root = document.getElementById("root");
+let isDark = false;
+let isLoggedIn = localStorage.getItem("loggedIn") === "true";
+
+const loginScreen = () => {
+  root.innerHTML = `
+    <div class="login-container">
+      <div class="login-box">
+        <h2>Client Portal</h2>
+        <input id="loginInput" placeholder="Login" />
+        <input id="passwordInput" type="password" placeholder="Password" />
+        <button id="loginBtn">Login</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("loginBtn").onclick = () => {
+    const login = document.getElementById("loginInput").value;
+    const password = document.getElementById("passwordInput").value;
+    if (login === "testLogin" && password === "testPassword") {
+      localStorage.setItem("loggedIn", "true");
+      loadApp();
+    } else {
+      alert("Invalid credentials");
+    }
+  };
+};
+
+const loadApp = () => {
+  root.innerHTML = `
+    <div class="app">
+      <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><img src="logo.png" alt="logo" /></div>
+        <div class="menu">
+          <button id="btnProfile">👤 <span>Profile</span></button>
+          <button id="btnAccounts">💰 <span>Accounts</span></button>
+          <button id="btnTerminal">📈 <span>Terminal</span></button>
+        </div>
+      </div>
+      <div class="content" id="content">
+        <div class="navbar">
+          <div class="navbar-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            OneRoyal Portal
+          </div>
+          <div class="navbar-right">
+            <span id="clientName">Client: test account </span>
+            <button class="btn-toggle" id="toggleTheme">🌙</button>
+            <button class="btn-logout" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+        <div id="mainContent"></div>
+      </div>
+    </div>
+  `;
+
+  const sidebar = document.getElementById("sidebar");
+  const content = document.getElementById("content");
+
+  const toggleSidebar = () => {
+    if(window.innerWidth <= 768){
+      sidebar.classList.toggle("show"); 
+    } else {
+      sidebar.classList.toggle("collapsed"); 
+      content.classList.toggle("full");
+    }
+  }
+
+  document.getElementById("menuToggle").onclick = toggleSidebar;
+
+  document.addEventListener("click", (e) => {
+    if(window.innerWidth <= 768 && sidebar.classList.contains("show") && !sidebar.contains(e.target) && !document.getElementById("menuToggle").contains(e.target)){
+      sidebar.classList.remove("show");
+    }
+  });
+
+  document.getElementById("btnProfile").onclick = () => {
+    document.getElementById("mainContent").innerHTML = `
+      <h2>Profile</h2>
+      <p>👤 Client: test account</p>
+      <p>Email: testaccount@test.com</p>
+    `;
+    if(window.innerWidth <= 768) sidebar.classList.remove("show");
+  };
+  document.getElementById("btnAccounts").onclick = () => {
+    document.getElementById("mainContent").innerHTML = `
+      <h2>Accounts</h2>
+      <table class="accounts-table">
+        <tr><th>Account</th><th>Balance</th><th>Equity</th><th>Margin</th></tr>
+        <tr><td>123456</td><td>$10,000</td><td>$9,500</td><td>$500</td></tr>
+        <tr><td>654321</td><td>$7,000</td><td>$6,800</td><td>$200</td></tr>
+      </table>
+    `;
+    if(window.innerWidth <= 768) sidebar.classList.remove("show");
+  };
+  document.getElementById("btnTerminal").onclick = () => {
+    document.getElementById("mainContent").innerHTML = `
+      <h2>Trading Terminal</h2>
+      <select id="assetSelect">
+        <option value="EURUSD">EURUSD</option>
+        <option value="GBPUSD">GBPUSD</option>
+        <option value="BTCUSD">BTCUSD</option>
+      </select>
+      <div id="tradingview" style="height:500px;"></div>
+    `;
+    const asset = "EURUSD";
+    new TradingView.widget({
+      "width": "100%",
+      "height": 500,
+      "symbol": asset,
+      "interval": "D",
+      "timezone": "Etc/UTC",
+      "theme": isDark ? "dark" : "light",
+      "style": "1",
+      "locale": "en",
+      "container_id": "tradingview"
+    });
+    document.getElementById("assetSelect").onchange = (e) => {
+      const selected = e.target.value;
+      new TradingView.widget({
+        "width": "100%",
+        "height": 500,
+        "symbol": selected,
+        "interval": "D",
+        "timezone": "Etc/UTC",
+        "theme": isDark ? "dark" : "light",
+        "style": "1",
+        "locale": "en",
+        "container_id": "tradingview"
+      });
+    };
+    if(window.innerWidth <= 768) sidebar.classList.remove("show");
+  };
+
+  document.getElementById("toggleTheme").onclick = () => {
+    isDark = !isDark;
+    document.body.className = isDark ? "dark" : "light";
+    document.getElementById("toggleTheme").textContent = isDark ? "☀️" : "🌙";
+  };
+  document.getElementById("logoutBtn").onclick = () => {
+    localStorage.removeItem("loggedIn");
+    loginScreen();
+  };
+
+  document.getElementById("btnProfile").click();
+};
+
+if (isLoggedIn) loadApp(); else loginScreen();
+</script>
+
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+</body>
+</html>
